@@ -3,14 +3,14 @@
 ## Purpose
 This guide defines the necessary development environment and checks needed for a pull request to be accepted.
 
-## Hardware Requirements
+## Hardware Requirements (SUBJECT TO CHANGE)
 - Arduino Pro Mini 3.3 V / 8 MHz (ATmega328P)
 - Arduino IDE board: **Arduino Pro or Pro Mini, ATmega328P (3.3V, 8 MHz)**
 - The sketch folder must be named `whale-detangler-2` to match `whale-detangler-2.ino`.
 
 ## Software Requirements
-- Arduino IDE or CLI
-- Editors like VSCode with proper Arduino extensions installed
+- VSCode
+- C/C++ extensions
 
 ## Cloning the repository
 ```bash
@@ -18,8 +18,10 @@ git clone git@github.com:avaquinn/whale-detangler-2.git
 cd whale-detangler-2
 ```
 
-## Layout
+## Building the project
+TODO: write out build steps once ESP32 board has been selected
 
+## Layout (SUBJECT TO CHANGE)
 | File | Role |
 |---|---|
 | `whale-detangler-2.ino` | Setup, main loop, state machine (SAFE_IDLE → MONITORING → CHARGING → FIRED / FAULT) |
@@ -38,8 +40,7 @@ cd whale-detangler-2
 | `tools/serial_capture.py` | Record console output (log dumps, pressure streams) to a file |
 | `docs/strain_gauge.md` | Depth-sensing analysis, Rev 1.1 proposal, and the test plan |
 
-## Safety flags (`config.h`)
-
+## Safety flags (`config.h`) (SUBJECT TO CHANGE)
 - `BENCH_NO_PYRO 1` (default): the pyro outputs are never driven. Keep it until the pyro board works
   with a simulated load.
 - `ENABLE_WATCHDOG 0` (default): burn Optiboot first (e.g. MiniCore over ISP). The stock Pro Mini
@@ -48,8 +49,7 @@ cd whale-detangler-2
   confirmed, deep-enough detector decision fires. The fired latch is kept in FRAM (`rearm YES`
   clears it on the bench).
 
-## Console (serial monitor, 38400, newline)
-
+## Console (serial monitor, 38400, newline) (SUBJECT TO CHANGE)
 `help`, `info`, `dump`, `live on|off`, `logsurface on|off`, `serial <id>`, `stream <s>`,
 `cal zero`, `cal span <depth_cm>`, `cal set <zero> <cm/count>`, `cal clear`, `afecal`,
 `erase YES`, `rearm YES`, `rec <hz> YES`, `rec stop`, `rec clear YES`, `bridge on|off`.
@@ -58,8 +58,7 @@ Only `help`, `info` and `live` work while the device is armed underwater.
 Every sample is also printed as a machine-readable line (and `live on` adds 25 Hz lines):
 `S,t_ms,state,phase,ax_mg,ay_mg,az_mg,motion_mg,temp_raw,p_raw,depth_cm,mv,soc_x100,flags`.
 
-## First bring-up on a board
-
+## First bring-up on a board (SUBJECT TO CHANGE)
 1. `bringup/gauge_i2c`: the fuel gauge answers at 0x36 and VCELL is plausible (if not, check the CELL pin).
 2. `bringup/fram_spi`: FRAM ID `04 7F 48 03`, write/readback passes.
 3. `bringup/accel_spi`: 200/200 ID reads, writes stick, |a| ~1000 mg at rest, taps raise INT1 and INT2.
@@ -67,13 +66,11 @@ Every sample is also printed as a machine-readable line (and `live on` adds 25 H
 5. Flash the main sketch, `serial YY.MM.1000X`, then calibrate (see `docs/strain_gauge.md`).
 
 ## Detector simulation
-
 `test/detector_sim/run.sh` builds the real `detector.cpp` for the PC and replays synthetic pot
 profiles. Every normal-cycle scenario must end in NO FIRE. Rerun it after changing any `Detector::`
 constant, and add pier/tow traces as new scenarios.
 
 ## Standalone recording (no laptop attached)
-
 Records acceleration at a chosen rate into the board's FRAM, running on battery, then plays it back.
 
 1. Main firmware on the board, battery connected, Serial Monitor at 38400 (or the viewer's command box).
@@ -98,7 +95,7 @@ Depth, battery and state are also saved once per second (~39 bytes/s), which is 
 space at low rates. Every acceleration sample keeps its
 own timestamp; 25 Hz measured 25.05 Hz with no gaps, 50 Hz measured 49 Hz.
 
-## Viewer: live 3D plot, recording, playback
+## Viewer: live 3D plot, recording, playback (SUBJECT TO CHANGE)
 
 Close the Arduino Serial Monitor first (only one program can use the port).
 
@@ -121,8 +118,7 @@ current sample. Playback has play/pause (space), speed up to 1000x, and a scrub 
 mode there is a Record button and a box for console commands. FRAM only holds samples taken
 underwater unless `logsurface on` was set; for bench sessions, a live recording holds more.
 
-## Known hardware issues (Rev 1.0 → fix on Rev 1.1)
-
+## Known hardware issues (Rev 1.0 → fix on Rev 1.1) (SUBJECT TO CHANGE)
 - MAX17048 CELL (pin 2) appears unconnected: tie it to VBAT, or VCELL/SOC are meaningless.
 - **On battery alone the 3.3 V rail collapses when the bridge is powered** (bench, Oct 2026: 45 of 49
   resets were power-on + brown-out at the first pressure reading, ~5 mA extra load; fine with the FTDI
