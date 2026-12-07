@@ -1,0 +1,94 @@
+plugins {
+    id 'base'
+}
+
+def cxx = System.getenv('CXX') ?: 'g++'
+
+def demoExecutable =
+    layout.buildDirectory.file('native/secure_log_demo')
+
+def testExecutable =
+    layout.buildDirectory.file('native/secure_log_test')
+
+def commonCompilerArguments = [
+    '-std=c++17',
+    '-Wall',
+    '-Wextra',
+    '-Werror',
+    '-I.'
+]
+
+tasks.register('compileDemo', Exec) {
+    def output = demoExecutable.get().asFile
+
+    inputs.files(
+        fileTree('encryption'),
+        fileTree('demo')
+    )
+    outputs.file(output)
+
+    doFirst {
+        output.parentFile.mkdirs()
+    }
+
+    commandLine(
+        cxx,
+        *commonCompilerArguments,
+        'test/security/secure_log_demo.cpp',
+        'encryption/encrypted_log.cpp',
+        'encryption/crypto_backend_host.cpp',
+        '-lcrypto',
+        '-o',
+        output.absolutePath
+    )
+}
+
+tasks.register('compileSecureLogTests', Exec) {
+    def output = testExecutable.get().asFile
+
+    inputs.files(
+        fileTree('encryption'),
+        fileTree('test/security')
+    )
+    outputs.file(output)
+
+    doFirst {
+        output.parentFile.mkdirs()
+    }
+
+    commandLine(
+        cxx,
+        *commonCompilerArguments,
+        'test/security/secure_log_test.cpp',
+        'encryption/encrypted_log.cpp',
+        'encryption/crypto_backend_host.cpp',
+        '-lgtest',
+        '-lgtest_main',
+        '-pthread',
+        '-lcrypto',
+        '-o',
+        output.absolutePath
+    )
+}
+
+tasks.register('demo', Exec) {
+    dependsOn 'compileDemo'
+
+    commandLine(
+        demoExecutable.get().asFile.absolutePath
+    )
+}
+
+tasks.register('secureLogTest', Exec) {
+    dependsOn 'compileSecureLogTests'
+
+    commandLine(
+        testExecutable.get().asFile.absolutePath,
+        '--gtest_color=yes'
+    )
+}
+
+
+tasks.named('check') {
+    dependsOn 'secureLogTest'
+}
