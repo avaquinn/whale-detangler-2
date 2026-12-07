@@ -27,10 +27,27 @@ jobs:
       - name: Scan source code
         shell: bash
         run: |
-          targets=(whale-detangler-2.ino)
+          mapfile -t targets < <(
+            find . \
+              -type f \
+              \( \
+                -name '*.c' \
+                -o -name '*.cc' \
+                -o -name '*.cpp' \
+                -o -name '*.cxx' \
+                -o -name '*.h' \
+                -o -name '*.hpp' \
+                -o -name '*.ino' \
+              \) \
+              ! -path './.git/*' \
+              ! -path './build/*' \
+              ! -path './cmake-build-*/*' \
+              ! -path './.gradle/*'
+          )
 
-          if [[ -d security-validation/ ]]; then
-            targets+=(security-validation/)
+          if [[ "${#targets[@]}" -eq 0 ]]; then
+            echo "No C/C++ source files found"
+            exit 1
           fi
 
           cppcheck \
@@ -38,7 +55,7 @@ jobs:
             --inconclusive \
             --force \
             --language=c++ \
-            --std=c++11 \
+            --std=c++17 \
             --suppress=missingIncludeSystem \
             --error-exitcode=1 \
             --template='{file}:{line}:{column}: {severity}: {id}: {message}' \
