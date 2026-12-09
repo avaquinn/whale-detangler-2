@@ -1,8 +1,6 @@
 #include "upload.h"
 #include "../util/byte_order.h"
 
-#include <cstring>
-
 bool build_upload_batch(
     upload_record_source &source,
     upload_cursor &cursor,
