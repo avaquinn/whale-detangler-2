@@ -95,9 +95,11 @@ tasks.register('compileUploadTests', Exec) {
         *commonCompilerArguments,
         'test/security/upload_test.cpp',
         'test/security/byte_order_test.cpp',
+        'test/security/record_store_test.cpp',
         'wireless/upload.cpp',
         'wireless/upload_service.cpp',
         'encryption/encrypted_log.cpp',
+        'encryption/compact_record.cpp',
         'encryption/crypto_backend_host.cpp',
         '-lgtest',
         '-lgtest_main',
@@ -106,6 +108,7 @@ tasks.register('compileUploadTests', Exec) {
         '-o',
         output.absolutePath
     )
+
 }
 
 tasks.register('demo', Exec) {
@@ -137,4 +140,5 @@ tasks.register('uploadTest', Exec) {
 tasks.named('check') {
     dependsOn 'secureLogTest'
     dependsOn 'uploadTest'
+
 }
