@@ -1,25 +1,7 @@
 #include "upload.h"
+#include "../util/byte_order.h"
 
 #include <cstring>
-
-void write_be_u16(uint8_t *output, uint16_t value) {
-    output[0] = static_cast<uint8_t>((value >> 8) & 0xff);
-    output[1] = static_cast<uint8_t>(value & 0xff);
-}
-
-void write_be_u32(uint8_t *output, uint32_t value) {
-    output[0] = static_cast<uint8_t>((value >> 24) & 0xff);
-    output[1] = static_cast<uint8_t>((value >> 16) & 0xff);
-    output[2] = static_cast<uint8_t>((value >> 8) & 0xff);
-    output[3] = static_cast<uint8_t>(value & 0xff);
-}
-
-void write_be_u64(uint8_t *output, uint64_t value) {
-    for (int index = 7; index >= 0; --index) {
-        output[index] = static_cast<uint8_t>(value & 0xff);
-        value >>= 8;
-    }
-}
 
 bool build_upload_batch(
     upload_record_source &source,
