@@ -3,6 +3,18 @@
 #include <array>
 #include <gtest/gtest.h>
 
+TEST(byte_order, round_trips_u16) {
+    std::array<uint8_t, 2> bytes{};
+
+    write_be_u16(
+        bytes.data(),
+        0x1234);
+
+    EXPECT_EQ(
+        read_be_u16(bytes.data()),
+        0x1234);
+}
+
 TEST(byte_order, round_trips_u32) {
     std::array<uint8_t, 4> bytes{};
 

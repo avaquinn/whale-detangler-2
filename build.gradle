@@ -10,6 +10,9 @@ def demoExecutable =
 def testExecutable =
     layout.buildDirectory.file('native/secure_log_test')
 
+def uploadTestExecutable =
+        layout.buildDirectory.file('native/upload_test')
+
 def commonCompilerArguments = [
     '-std=c++17',
     '-Wall',
@@ -71,6 +74,40 @@ tasks.register('compileSecureLogTests', Exec) {
     )
 }
 
+tasks.register('compileUploadTests', Exec) {
+    def output = uploadTestExecutable.get().asFile
+
+    inputs.files(
+        fileTree('wireless'),
+        fileTree('encryption'),
+        fileTree('util'),
+        fileTree('test/security')
+    )
+
+    outputs.file(output)
+
+    doFirst {
+        output.parentFile.mkdirs()
+    }
+
+    commandLine(
+        cxx,
+        *commonCompilerArguments,
+        'test/security/upload_test.cpp',
+        'test/security/byte_order_test.cpp',
+        'wireless/upload.cpp',
+        'wireless/upload_service.cpp',
+        'encryption/encrypted_log.cpp',
+        'encryption/crypto_backend_host.cpp',
+        '-lgtest',
+        '-lgtest_main',
+        '-pthread',
+        '-lcrypto',
+        '-o',
+        output.absolutePath
+    )
+}
+
 tasks.register('demo', Exec) {
     dependsOn 'compileDemo'
 
@@ -88,7 +125,16 @@ tasks.register('secureLogTest', Exec) {
     )
 }
 
+tasks.register('uploadTest', Exec) {
+    dependsOn 'compileUploadTests'
+
+    commandLine(
+        uploadTestExecutable.get().asFile.absolutePath,
+        '--gtest_color=yes'
+    )
+}
 
 tasks.named('check') {
     dependsOn 'secureLogTest'
+    dependsOn 'uploadTest'
 }
