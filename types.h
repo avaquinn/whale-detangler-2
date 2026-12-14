@@ -151,7 +151,9 @@ enum class EventCode : uint8_t {
   BATTERY_ALERT, //data0 = BatteryAlerts bits, data1 = voltage_mv
   CAL_CHANGED, //data0 = valid
   REARMED, //fired latch cleared from the console
-  RESET_DURING //previous boot was reset mid-activity: data0 = ResetStage, data1 = MCUSR of this boot
+  RESET_DURING, //previous boot was reset mid-activity: data0 = ResetStage, data1 = MCUSR of this boot
+  CONSOLE_UNLOCKED, //correct console passphrase: data0 = failed attempts since boot or the last unlock
+  CONSOLE_UNLOCK_FAIL //wrong console passphrase: data0 = consecutive failures (stops at 255)
 };
 
 enum ResetStage : uint8_t { //breadcrumb kept in FRAM: what the firmware was doing if a reset hits

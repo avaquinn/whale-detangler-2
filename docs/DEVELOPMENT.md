@@ -34,6 +34,7 @@ cd whale-detangler-2
 | `console.*` | Serial command console |
 | `bringup/` | Standalone hardware tests: `gauge_i2c`, `fram_spi`, `accel_spi`, `strain_bridge` |
 | `test/detector_sim/` | Host simulation of the real detector against normal and entanglement profiles |
+| `test/console_lock/` | Host test of the real console: passphrase lock, lockout, and which commands are gated |
 | `tools/viewer.py` | Live 3D view + graphs of the logger, recording, and playback of recordings or FRAM dumps |
 | `tools/serial_capture.py` | Record console output (log dumps, pressure streams) to a file |
 | `docs/strain_gauge.md` | Depth-sensing analysis, Rev 1.1 proposal, and the test plan |
@@ -52,8 +53,19 @@ cd whale-detangler-2
 
 `help`, `info`, `dump`, `live on|off`, `logsurface on|off`, `serial <id>`, `stream <s>`,
 `cal zero`, `cal span <depth_cm>`, `cal set <zero> <cm/count>`, `cal clear`, `afecal`,
-`erase YES`, `rearm YES`, `rec <hz> YES`, `rec stop`, `rec clear YES`, `bridge on|off`.
-Only `help`, `info` and `live` work while the device is armed underwater.
+`erase YES`, `rearm YES`, `rec <hz> YES`, `rec stop`, `rec clear YES`, `bridge on|off`,
+`unlock <passphrase>`.
+Only `help`, `info`, `live` and `rec` (status) work while the device is armed underwater.
+
+`erase`, `rearm`, `rec <hz> YES`, `rec clear YES`, `cal span`, `cal set`, `cal clear`, `afecal`, `serial`
+and `bridge` (marked `*` in `help`) are locked after every reset and answer
+`ERR locked, run 'unlock <passphrase>'` until `unlock` succeeds. `rec`, `rec stop` and `cal zero` are not
+locked. The passphrase is `CONSOLE_PASSPHRASE`
+in `config.h`; change the placeholder before flashing a board for deployment, and don't commit the real
+value. After 5 wrong attempts in a row, `unlock` is refused for 60 s, and each further wrong attempt
+restarts the wait. Opening the serial port usually resets the board (DTR), which locks it again. Unlocks
+and wrong attempts are logged as `CONSOLE_UNLOCKED` and `CONSOLE_UNLOCK_FAIL`. See
+[SECURITY.md](SECURITY.md) for what the lock does not protect against.
 
 Every sample is also printed as a machine-readable line (and `live on` adds 25 Hz lines):
 `S,t_ms,state,phase,ax_mg,ay_mg,az_mg,motion_mg,temp_raw,p_raw,depth_cm,mv,soc_x100,flags`.
@@ -64,7 +76,7 @@ Every sample is also printed as a machine-readable line (and `live on` adds 25 H
 2. `bringup/fram_spi`: FRAM ID `04 7F 48 03`, write/readback passes.
 3. `bringup/accel_spi`: 200/200 ID reads, writes stick, |a| ~1000 mg at rest, taps raise INT1 and INT2.
 4. `bringup/strain_bridge`: the front end isn't clipped; note the warm-up and noise results.
-5. Flash the main sketch, `serial YY.MM.1000X`, then calibrate (see `docs/strain_gauge.md`).
+5. Flash the main sketch, `unlock <passphrase>`, `serial YY.MM.1000X`, then calibrate (see `docs/strain_gauge.md`).
 
 ## Detector simulation
 
@@ -72,18 +84,25 @@ Every sample is also printed as a machine-readable line (and `live on` adds 25 H
 profiles. Every normal-cycle scenario must end in NO FIRE. Rerun it after changing any `Detector::`
 constant, and add pier/tow traces as new scenarios.
 
+## Console lock test
+
+`test/console_lock/run.sh` builds the real `console.cpp` for the PC, with the hardware and the other
+firmware modules stubbed out, and checks every gated command locked and unlocked, the lockout, and the
+logged events. Every check must pass. Rerun it after changing `console.cpp`, and add any new command to its
+lists. It does not replace testing on a board.
+
 ## Standalone recording (no laptop attached)
 
 Records acceleration at a chosen rate into the board's FRAM, running on battery, then plays it back.
 
 1. Main firmware on the board, battery connected, Serial Monitor at 38400 (or the viewer's command box).
-2. `rec 25 YES`. This **erases the logs** and starts recording at 25 Hz (1-50 Hz). The reply says how
+2. `unlock <passphrase>`, then `rec 25 YES`. This **erases the logs** and starts recording at 25 Hz (1-50 Hz). The reply says how
    many minutes fit. The green LED flashes every 2 s while recording.
 3. Unplug the laptop and do the test. A reset or power cut does not stop the recording; when the
    memory is full it stops by itself (LEDs alternate green/yellow) and keeps everything.
 4. Plug back in: `python tools/viewer.py fetch` downloads it to `fram_<date>_<time>.csv` and opens
    the playback. `rec stop` ends a recording early.
-5. `rec clear YES` erases it and returns to normal logging (normal logging is paused while a
+5. `rec clear YES` (after `unlock <passphrase>`) erases it and returns to normal logging (normal logging is paused while a
    recording is held).
 
 | Rate | Fits in FRAM |

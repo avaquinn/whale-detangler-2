@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 build/
 test/detector_sim/sim.exe
+test/console_lock/console_lock_test.exe
 # personal notes (contains client contact details)
 context.txt
 recording_*.csv

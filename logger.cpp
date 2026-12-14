@@ -342,6 +342,8 @@ static const __FlashStringHelper *event_name(uint8_t code) {
     case EventCode::CAL_CHANGED: return F("CAL_CHANGED");
     case EventCode::REARMED: return F("REARMED");
     case EventCode::RESET_DURING: return F("RESET_DURING");
+    case EventCode::CONSOLE_UNLOCKED: return F("CONSOLE_UNLOCKED");
+    case EventCode::CONSOLE_UNLOCK_FAIL: return F("CONSOLE_UNLOCK_FAIL");
     default: return F("UNKNOWN");
   }
 }

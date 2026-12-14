@@ -36,6 +36,27 @@ Examples of sensitive information include:
 Thus, secrets should be stored within a secrets management system and have limited access.
 If a secret is compromised, it should be rotated immediately and access should be revoked.
 
+## Serial Console Lock
+The serial console requires `unlock <passphrase>` before it accepts `erase`, `rearm`, `rec <hz> YES`,
+`rec clear YES`, `cal span`, `cal set`, `cal clear`, `afecal`, `serial` or `bridge`.
+Five consecutive wrong attempts start a 60-second lockout, and both successful and failed attempts are
+written to the event log.
+
+This deters casual or accidental misuse. It is not strong authentication. Known limitations:
+- The passphrase is a compile-time constant (`CONSOLE_PASSPHRASE` in `config.h`), not a managed secret. It is
+  the same on every board built from the same source, can be read from the source or a flash dump, is sent in
+  plain text over serial, and can only be changed by reflashing.
+- The repository holds only a placeholder. Set a different value for deployed boards and do not commit it.
+- The lock state and failure count are kept in RAM. A reset, which opening the serial port can trigger,
+  clears the lockout as well as the unlock. There is no timeout: an unlocked board stays unlocked until it resets.
+- Erasing the logs also erases the unlock events, and nothing is logged while a recording is held.
+- Anyone with access to the serial header can also reflash the firmware through the bootloader.
+- This feature has not been tested on real hardware. It has only been validated with the PC host test in
+  `test/console_lock/` (run `test/console_lock/run.sh`), which compiles the real `console.cpp` for the PC with
+  the hardware and the other firmware modules stubbed out. No
+  hardware-in-the-loop testing on a physical Pro Mini has been done, because the team does not currently have
+  board access.
+
 ## Firmware Integrity
 A signature is used to verify the integrity of the firmware.
 All private signing keys should be protected and not exposed.

@@ -204,6 +204,22 @@ namespace Logging {
   constexpr bool LOG_SURFACE_SAMPLES = false;
 }
 
+//console lock: passphrase for the "unlock" command, which gates every command that erases logs or
+//changes calibration, identity, bridge power or the fired latch (list in console.cpp)
+//KNOWN LIMITATION: this is a hardcoded shared secret, not real secret management. It is the same on every
+//board built from this source, is readable by anyone with the repository or a flash dump, is sent in the
+//clear over serial, and can only be rotated by reflashing. It stops casual or accidental use, not an
+//attacker with the hardware. Change the placeholder before deployment and do not commit the real value.
+#ifndef CONSOLE_PASSPHRASE //can also be supplied as a compiler define
+#define CONSOLE_PASSPHRASE "change-me"
+#endif
+
+namespace Console {
+  //this many consecutive wrong passphrases start a lockout; every further wrong one restarts it
+  constexpr uint8_t UNLOCK_MAX_FAILS = 5;
+  constexpr uint32_t UNLOCK_LOCKOUT_MS = 60000UL;
+}
+
 namespace DeviceInfo {
   //serial is a human-readable ID like "18.09.10001" (YY.MM.1000X); set once with the console "serial" command
   constexpr uint8_t BOARD_SERIAL_MAX_LEN = 16;
